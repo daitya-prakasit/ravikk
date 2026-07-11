@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Temple Run 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlay */
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #ui-overlay > * {
+            pointer-events: auto;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
+        }
+
+        #score-display {
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            color: #ffd700;
+        }
+
+        #coin-display {
+            font-size: 20px;
+            color: #ffaa00;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #coin-display::before {
+            content: '🪙';
+            font-size: 22px;
+        }
+
+        #gem-display {
+            font-size: 18px;
+            color: #00ffff;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #gem-display::before {
+            content: '💎';
+            font-size: 20px;
+        }
+
+        #powerup-indicator {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            color: #fff;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: none;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* Main Menu */
+        #main-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a0a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 100;
+        }
+
+        #main-menu h1 {
+            font-size: 48px;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255,215,0,0.5), 0 4px 8px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+            letter-spacing: 4px;
+        }
+
+        #main-menu .subtitle {
+            font-size: 18px;
+            color: #aaa;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .menu-btn {
+            padding: 15px 50px;
+            font-size: 22px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 8px;
+            min-width: 220px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .menu-btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+        }
+
+        .btn-shop {
+            background: linear-gradient(135deg, #00b4d8, #0077b6);
+            color: #fff;
+        }
+
+        .btn-leaderboard {
+            background: linear-gradient(135deg, #7209b7, #560bad);
+            color: #fff;
+        }
+
+        .btn-settings {
+            background: linear-gradient(135deg, #2d2d2d, #1a1a1a);
+            color: #fff;
+            border: 1px solid #555;
+        }
+
+        .menu-stats {
+            position: absolute;
+            bottom: 30px;
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        /* Game Over Screen */
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.85);
+            z-index: 50;
+        }
+
+        #game-over h2 {
+            font-size: 42px;
+            color: #ff4444;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255,0,0,0.5);
+        }
+
+        #game-over .final-score {
+            font-size: 36px;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        #game-over .final-coins {
+            font-size: 20px;
+            color: #ffaa00;
+            margin-bottom: 30px;
+        }
+
+        .game-over-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-revive {
+            background: linear-gradient(135deg, #00e676, #00c853);
+            color: #1a0a2e;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a0a2e;
+        }
+
+        .btn-menu {
+            background: linear-gradient(135deg, #2d2d2d, #1a1a1a);
+            color: #fff;
+            border: 1px solid #555;
+        }
+
+        /* Shop */
+        #shop-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: linear-gradient(135deg, #1a0a2e 0%, #16213e 100%);
+            z-index: 100;
+            padding: 20px;
+        }
+
+        #shop-screen h2 {
+            font-size: 32px;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .shop-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .shop-item:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .shop-item.owned {
+            border-color: #00e676;
+        }
+
+        .shop-item.selected {
+            border-color: #ffd700;
+            background: rgba(255,215,0,0.2);
+        }
+
+        .shop-item .item-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .shop-item .item-name {
+            font-size: 14px;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .shop-item .item-price {
+            font-size: 12px;
+            color: #ffaa00;
+        }
+
+        .shop-item .item-status {
+            font-size: 11px;
+            margin-top: 5px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .status-owned {
+            background: #00e676;
+            color: #000;
+        }
+
+        .status-selected {
+            background: #ffd700;
+            color: #000;
+        }
+
+        .shop-back {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #2d2d2d, #1a1a1a);
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 50px;
+            cursor: pointer;
+            align-self: center;
+        }
+
+        /* Leaderboard */
+        #leaderboard-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: linear-gradient(135deg, #1a0a2e 0%, #16213e 100%);
+            z-index: 100;
+            padding: 20px;
+        }
+
+        #leaderboard-screen h2 {
+            font-size: 32px;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .leaderboard-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: background 0.3s;
+        }
+
+        .leaderboard-entry:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .leaderboard-entry .rank {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffd700;
+            min-width: 40px;
+        }
+
+        .leaderboard-entry .name {
+            flex: 1;
+            font-size: 16px;
+            margin: 0 15px;
+        }
+
+        .leaderboard-entry .score {
+            font-size: 18px;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .leaderboard-entry.top1 { background: rgba(255,215,0,0.15); }
+        .leaderboard-entry.top2 { background: rgba(192,192,192,0.1); }
+        .leaderboard-entry.top3 { background: rgba(205,127,50,0.1); }
+
+        .lb-back {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #2d2d2d, #1a1a1a);
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 50px;
+            cursor: pointer;
+            align-self: center;
+        }
+
+        /* Settings */
+        #settings-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: linear-gradient(135deg, #1a0a2e 0%, #16213e 100%);
+            z-index: 100;
+            padding: 20px;
+        }
+
+        #settings-screen h2 {
+            font-size: 32px;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .settings-group {
+            margin-bottom: 25px;
+        }
+
+        .settings-group label {
+            display: block;
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+
+        .settings-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .settings-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #ffd700;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .settings-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .settings-toggle span {
+            font-size: 16px;
+            color: #fff;
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 28px;
+            background: #555;
+            border-radius: 14px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #00e676;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(22px);
+        }
+
+        .settings-back {
+            margin-top: auto;
+            padding: 12px 30px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #2d2d2d, #1a1a1a);
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 50px;
+            cursor: pointer;
+            align-self: center;
+        }
+
+        /* Swipe indicator */
+        #swipe-indicator {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: rgba(255,255,255,0.5);
+            background: rgba(0,0,0,0.5);
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: none;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            #main-menu h1 {
+                font-size: 32px;
+            }
+            .menu-btn {
+                padding: 12px 35px;
+                font-size: 18px;
+                min-width: 180px;
+            }
+            #score-display {
+                font-size: 22px;
+            }
+            #game-over h2 {
+                font-size: 32px;
+            }
+            .shop-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 768px) {
+            .shop-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .pulse {
+            animation: pulse 2s ease infinite;
+        }
+
+        /* Loading screen */
+        #loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a1a;
+            z-index: 200;
+        }
+
+        #loading-screen h2 {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 20px;
+        }
+
+        .loading-bar {
+            width: 200px;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            transition: width 0.3s;
+        }
+
+        .loading-tip {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Loading Screen -->
+        <div id="loading-screen">
+            <h2>Temple Run 3D</h2>
+            <div class="loading-bar">
+                <div class="loading-bar-fill" id="loading-fill"></div>
+            </div>
+            <p class="loading-tip" id="loading-tip">Loading ancient temple...</p>
+        </div>
+
+        <!-- UI Overlay -->
+        <div id="ui-overlay">
+            <!-- HUD -->
+            <div id="hud" style="display:none;">
+                <div>
+                    <div id="score-display">0</div>
+                </div>
+                <div style="text-align:right;">
+                    <div id="coin-display">0</div>
+                    <div id="gem-display">0</div>
+                </div>
+            </div>
+
+            <div id="powerup-indicator">⚡ Speed Boost Active!</div>
+
+            <!-- Swipe Indicator -->
+            <div id="swipe-indicator">Swipe to turn, jump, slide!</div>
+
+            <!-- Main Menu -->
+            <div id="main-menu">
+                <h1 class="fade-in">TEMPLE RUN 3D</h1>
+                <p class="subtitle fade-in">Endless Adventure Awaits</p>
+                <div style="display:flex;flex-direction:column;align-items:center;">
+                    <button class="menu-btn btn-play pulse" onclick="startGame()">▶ PLAY</button>
+                    <button class="menu-btn btn-shop" onclick="openShop()">🛒 SHOP</button>
+                    <button class="menu-btn btn-leaderboard" onclick="openLeaderboard()">🏆 LEADERBOARD</button>
+                    <button class="menu-btn btn-settings" onclick="openSettings()">⚙️ SETTINGS</button>
+                </div>
+                <div class="menu-stats">
+                    <p>Best Score: <span id="best-score-display">0</span></p>
+                </div>
+            </div>
+
+            <!-- Game Over -->
+            <div id="game-over">
+                <h2>GAME OVER</h2>
+                <div class="final-score">Score: <span id="final-score">0</span></div>
+                <div class="final-coins">Coins: <span id="final-coins">0</span></div>
+                <div class="game-over-btns">
+                    <button class="menu-btn btn-revive" onclick="reviveGame()">👁️ Revive (Watch Ad)</button>
+                    <button class="menu-btn btn-restart" onclick="restartGame()">🔄 Restart</button>
+                    <button class="menu-btn btn-menu" onclick="goToMenu()">🏠 Menu</button>
+                </div>
+            </div>
+
+            <!-- Shop -->
+            <div id="shop-screen">
+                <h2>🛒 SHOP</h2>
+                <div class="shop-grid" id="shop-grid"></div>
+                <button class="shop-back" onclick="closeShop()">← Back</button>
+            </div>
+
+            <!-- Leaderboard -->
+            <div id="leaderboard-screen">
+                <h2>🏆 LEADERBOARD</h2>
+                <div class="leaderboard-list" id="leaderboard-list"></div>
+                <button class="lb-back" onclick="closeLeaderboard()">← Back</button>
+            </div>
+
+            <!-- Settings -->
+            <div id="settings-screen">
+                <h2>⚙️ SETTINGS</h2>
+                <div class="settings-group">
+                    <label>Sound Effects</label>
+                    <div class="settings-toggle">
+                        <span>On</span>
+                        <div class="toggle-switch active" id="sound-toggle" onclick="toggleSound()"></div>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <label>Music</label>
+                    <div class="settings-toggle">
+                        <span>On</span>
+                        <div class="toggle-switch active" id="music-toggle" onclick="toggleMusic()"></div>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <label>Control Sensitivity: <span id="sensitivity-value">5</span></label>
+                    <input type="range" id="sensitivity-slider" min="1" max="10" value="5" oninput="updateSensitivity(this.value)">
+                </div>
+                <div class="settings-group">
+                    <label>Vibration</label>
+                    <div class="settings-toggle">
+                        <span>On</span>
+                        <div class="toggle-switch active" id="vibration-toggle" onclick="toggleVibration()"></div>
+                    </div>
+                </div>
+                <button class="settings-back" onclick="closeSettings()">← Back</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // TEMPLE RUN 3D - Full Game Implementation
+        // ============================================================
+
+        // --- Game State ---
+        const GameState = {
+            MENU: 'menu',
+            PLAYING: 'playing',
+            GAME_OVER: 'game_over',
+            SHOP: 'shop',
+            LEADERBOARD: 'leaderboard',
+            SETTINGS: 'settings'
+        };
+
+        let currentState = GameState.MENU;
+        let score = 0;
+        let coins = 0;
+        let gems = 0;
+        let highScore = parseInt(localStorage.getItem('templeRunHighScore')) || 0;
+        let totalCoins = parseInt(localStorage.getItem('templeRunCoins')) || 0;
+        let totalGems = parseInt(localStorage.getItem('templeRunGems')) || 0;
+        let soundEnabled = localStorage.getItem('templeRunSound') !== 'false';
+        let musicEnabled = localStorage.getItem('templeRunMusic') !== 'false';
+        let vibrationEnabled = localStorage.getItem('templeRunVibration') !== 'false';
+        let sensitivity = parseInt(localStorage.getItem('templeRunSensitivity')) || 5;
+
+        // --- Canvas Setup ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let W, H;
+
+        function resizeCanvas() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- 3D Rendering Engine (Simple Software Renderer) ---
+        class Vec3 {
+            constructor(x = 0, y = 0, z = 0) {
+                this.x = x;
+                this.y = y;
+                this.z = z;
+            }
+            add(v) { return new Vec3(this.x + v.x, this.y + v.y, this.z + v.z); }
+            sub(v) { return new Vec3(this.x - v.x, this.y - v.y, this.z - v.z); }
+            mul(s) { return new Vec3(this.x * s, this.y * s, this.z * s); }
+            dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
+            cross(v) { return new Vec3(this.y * v.z - this.z * v.y, this.z * v.x - this.x * v.z, this.x * v.y - this.y * v.x); }
+            normalize() {
+                const len = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
+                if (len === 0) return new Vec3();
+                return new Vec3(this.x / len, this.y / len, this.z / len);
+            }
+            length() { return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z); }
+        }
+
+        class Matrix4 {
+            constructor() {
+                this.m = [
+                    1, 0, 0, 0,
+                    0, 1, 0, 0,
+                    0, 0, 1, 0,
+                    0, 0, 0, 1
+                ];
+            }
+            static perspective(fov, aspect, near, far) {
+                const f = 1 / Math.tan(fov / 2);
+                const nf = 1 / (near - far);
+                const m = new Matrix4();
+                m.m[0](0) = f / aspect;
+                m.m[5](5) = f;
+                m.m[10](10) = (far + near) * nf;
+                m.m[11](11) = -1;
+                m.m[14](14) = 2 * far * near * nf;
+                m.m[15](15) = 0;
+                return m;
+            }
+            static lookAt(eye, center, up) {
+                const f = center.sub(eye).normalize();
+                const s = f.cross(up).normalize();
+                const u = s.cross(f);
+                const m = new Matrix4();
+                m.m[0](0) = s.x; m.m[1](1) = u.x; m.m[2](2) = -f.x; m.m[3](3) = 0;
+                m.m[4](4) = s.y; m.m[5](5) = u.y; m.m[6](6) = -f.y; m.m[7](7) = 0;
+                m.m[8](8) = s.z; m.m[9](9) = u.z; m.m[10](10) = -f.z; m.m[11](11) = 0;
+                m.m[12](12) = -s.dot(eye);
+                m.m[13](13) = -u.dot(eye);
+                m.m[14](14) = f.dot(eye);
+                m.m[15](15) = 1;
+                return m;
+            }
+            multiply(b) {
+                const a = this.m;
+                const result = new Matrix4();
+                for (let i = 0; i < 4; i++) {
+                    for (let j = 0; j < 4; j++) {
+                        result.m[i * 4 + j] = a[i * 4 + 0] * b.m[0 * 4 + j] +
+                                             a[i * 4 + 1] * b.m[1 * 4 + j] +
+                                             a[i * 4 + 2] * b.m[2 * 4 + j] +
+                                             a[i * 4 + 3] * b.m[3 * 4 + j];
+                    }
+                }
+                return result;
+            }
+            transform(v) {
+                const x = v.x, y = v.y, z = v.z;
+                const w = 1 / (this.m[3](3) * x + this.m[7](7) * y + this.m[11](11) * z + this.m[15](15));
+                return new Vec3(
+                    (this.m[0](0) * x + this.m[4](4) * y + this.m[8](8) * z + this.m[12](12)) * w,
+                    (this.m[1](1) * x + this.m[5](5) * y + this.m[9](9) * z + this.m[13](13)) * w,
+                    (this.m[2](2) * x + this.m[6](6) * y + this.m[10](10) * z + this.m[14](14)) * w
+                );
+            }
+        }
+
+        // --- Game Objects ---
+        class Player {
+            constructor() {
+                this.pos = new Vec3(0, 0, 0);
+                this.vel = new Vec3(0, 0, 0);
+                this.width = 0.8;
+                this.height = 1.8;
+                this.depth = 0.8;
+                this.lane = 0; // -1, 0, 1
+                this.targetLane = 0;
+                this.laneChangeSpeed = 8;
+                this.isJumping = false;
+                this.isSliding = false;
+                this.jumpVelocity = 0;
+                this.gravity = -25;
+                this.groundY = 0;
+                this.slideTimer = 0;
+                this.slideDuration = 0.5;
+                this.invulnerable = false;
+                this.invulnerableTimer = 0;
+                this.hasShield = false;
+                this.hasMagnet = false;
+                this.hasSpeedBoost = false;
+                this.hasCoinMultiplier = false;
+                this.powerupTimer = 0;
+                this.animFrame = 0;
+                this.animTimer = 0;
+                this.color = '#ff6b35';
+                this.skin = localStorage.getItem('templeRunSkin') || 'default';
+            }
+
+            update(dt) {
+                // Lane movement
+                const diff = this.targetLane - this.lane;
+                if (Math.abs(diff) > 0.01) {
+                    this.lane += Math.sign(diff) * this.laneChangeSpeed * dt;
+                    if (Math.abs(this.targetLane - this.lane) < 0.01) this.lane = this.targetLane;
+                }
+                this.pos.x = this.lane * 2.5;
+
+                // Jumping
+                if (this.isJumping) {
+                    this.pos.y += this.jumpVelocity * dt;
+                    this.jumpVelocity += this.gravity * dt;
+                    if (this.pos.y <= this.groundY) {
+                        this.pos.y = this.groundY;
+                        this.isJumping = false;
+                        this.jumpVelocity = 0;
+                    }
+                }
+
+                // Sliding
+                if (this.isSliding) {
+                    this.slideTimer -= dt;
+                    if (this.slideTimer <= 0) {
+                        this.isSliding = false;
+                        this.height = 1.8;
+                    }
+                }
+
+                // Invulnerability
+                if (this.invulnerable) {
+                    this.invulnerableTimer -= dt;
+                    if (this.invulnerableTimer <= 0) {
+                        this.invulnerable = false;
+                    }
+                }
+
+                // Powerups
+                if (this.hasSpeedBoost || this.hasMagnet || this.hasShield || this.hasCoinMultiplier) {
+                    this.powerupTimer -= dt;
+                    if (this.powerupTimer <= 0) {
+                        this.hasSpeedBoost = false;
+                        this.hasMagnet = false;
+                        this.hasShield = false;
+                        this.hasCoinMultiplier = false;
+                        document.getElementById('powerup-indicator').style.display = 'none';
+                    }
+                }
+
+                // Animation
+                this.animTimer += dt;
+                if (this.animTimer > 0.1) {
+                    this.animTimer = 0;
+                    this.animFrame = (this.animFrame + 1) % 4;
+                }
+            }
+
+            jump() {
+                if (!this.isJumping && !this.isSliding) {
+                    this.isJumping = true;
+                    this.jumpVelocity = 10;
+                    if (vibrationEnabled) navigator.vibrate?.(20);
+                }
+            }
+
+            slide() {
+                if (!this.isJumping && !this.isSliding) {
+                    this.isSliding = true;
+                    this.slideTimer = this.slideDuration;
+                    this.height = 0.8;
+                    if (vibrationEnabled) navigator.vibrate?.(15);
+                }
+            }
+
+            moveLeft() {
+                if (this.targetLane > -1) {
+                    this.targetLane--;
+                    if (vibrationEnabled) navigator.vibrate?.(10);
+                }
+            }
+
+            moveRight() {
+                if (this.targetLane < 1) {
+                    this.targetLane++;
+                    if (vibrationEnabled) navigator.vibrate?.(10);
+                }
+            }
+
+            activatePowerup(type) {
+                const duration = 8;
+                this.powerupTimer = duration;
+                switch(type) {
+                    case 'speed':
+                        this.hasSpeedBoost = true;
+                        document.getElementById('powerup-indicator').textContent = '⚡ Speed Boost!';
+                        document.getElementById('powerup-indicator').style.display = 'block';
+                        break;
+                    case 'magnet':
+                        this.hasMagnet = true;
+                        document.getElementById('powerup-indicator').textContent = '🧲 Magnet Active!';
+                        document.getElementById('powerup-indicator').style.display = 'block';
+                        break;
+                    case 'shield':
+                        this.hasShield = true;
+                        document.getElementById('powerup-indicator').textContent = '🛡️ Shield Active!';
+                        document.getElementById('powerup-indicator').style.display = 'block';
+                        break;
+                    case 'multiplier':
+                        this.hasCoinMultiplier = true;
+                        document.getElementById('powerup-indicator').textContent = '💰 2x Coins!';
+                        document.getElementById('powerup-indicator').style.display = 'block';
+                        break;
+                }
+            }
+
+            getHitbox() {
+                return {
+                    x: this.pos.x - this.width / 2,
+                    y: this.pos.y,
+                    z: this.pos.z - this.depth / 2,
+                    width: this.width,
+                    height: this.height,
+                    depth: this.depth
+                };
+            }
+
+            draw(ctx, camera) {
+                const screenPos = camera.worldToScreen(this.pos);
+                if (screenPos.z < 0) return;
+
+                const scale = 200 / (screenPos.z + 1);
+                const size = 40 * scale;
+
+                // Draw player based on skin
+                ctx.save();
+                ctx.translate(screenPos.x, screenPos.y - size / 2);
+
+                // Body
+                const skinColors = {
+                    'default': '#ff6b35',
+                    'gold': '#ffd700',
+                    'ninja': '#1a1a2e',
+                    'cyber': '#00ffff',
+                    'lava': '#ff4500',
+                    'ice': '#00bfff',
+                    'shadow': '#2d2d2d',
+                    'rainbow': `hsl(${(Date.now() / 20) % 360}, 100%, 60%)`
+                };
+                const color = skinColors[this.skin] || '#ff6b35';
+
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(0, size * 0.8, size * 0.4, size * 0.15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Body
+                ctx.fillStyle = color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.roundRect(-size * 0.3, -size * 0.6, size * 0.6, size * 0.8, size * 0.1);
+                ctx.fill();
+
+                // Head
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(0, -size * 0.7, size * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eyes
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(-size * 0.1, -size * 0.75, size * 0.06, 0, Math.PI * 2);
+                ctx.arc(size * 0.1, -size * 0.75, size * 0.06, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(-size * 0.1, -size * 0.75, size * 0.03, 0, Math.PI * 2);
+                ctx.arc(size * 0.1, -size * 0.75, size * 0.03, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Arms (animated)
+                ctx.strokeStyle = color;
+                ctx.lineWidth = size * 0.08;
+                ctx.lineCap = 'round';
+                const armSwing = Math.sin(this.animFrame * Math.PI / 2) * size * 0.2;
+                ctx.beginPath();
+                ctx.moveTo(-size * 0.3, -size * 0.2);
+                ctx.lineTo(-size * 0.5, -size * 0.2 + armSwing);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(size * 0.3, -size * 0.2);
+                ctx.lineTo(size * 0.5, -size * 0.2 - armSwing);
+                ctx.stroke();
+
+                // Legs
+                ctx.beginPath();
+                ctx.moveTo(-size * 0.15, size * 0.2);
+                ctx.lineTo(-size * 0.15, size * 0.5 - armSwing * 0.5);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(size * 0.15, size * 0.2);
+                ctx.lineTo(size * 0.15, size * 0.5 + armSwing * 0.5);
+                ctx.stroke();
+
+                // Shield effect
+                if (this.hasShield) {
+                    ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+                    ctx.lineWidth = 3;
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = '#00ffff';
+                    ctx.beginPath();
+                    ctx.arc(0, -size * 0.2, size * 0.6, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        // --- Obstacles ---
+        class Obstacle {
+            constructor(type, lane, z) {
+                this.type = type; // 'wall', 'gap', 'low', 'boulder', 'fire'
+                this.lane = lane;
+                this.z = z;
+                this.width = 2;
+                this.height = 2;
+                this.depth = 1;
+                this.passed = false;
+                this.color = this.getColor();
+            }
+
+            getColor() {
+                switch(this.type) {
+                    case 'wall': return '#ff4444';
+                    case 'gap': return '#ff8800';
+                    case 'low': return '#ffaa00';
+                    case 'boulder': return '#888888';
+                    case 'fire': return '#ff6600';
+                    default: return '#ff4444';
+                }
+            }
+
+            getHitbox() {
+                if (this.type === 'gap') return null;
+                const x = this.lane * 2.5;
+                return {
+                    x: x - this.width / 2,
+                    y: 0,
+                    z: this.z - this.depth / 2,
+                    width: this.width,
+                    height: this.type === 'low' ? 0.8 : this.height,
+                    depth: this.depth
+                };
+            }
+
+            draw(ctx, camera) {
+                const pos = new Vec3(this.lane * 2.5, 0, this.z);
+                const screenPos = camera.worldToScreen(pos);
+                if (screenPos.z < 0) return;
+
+                const scale = 200 / (screenPos.z + 1);
+                const size = 30 * scale;
+
+                ctx.save();
+                ctx.translate(screenPos.x, screenPos.y);
+
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.beginPath();
+                ctx.ellipse(0, size * 0.5, size * 0.5, size * 0.1, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                switch(this.type) {
+                    case 'wall':
+                        ctx.fillStyle = this.color;
+                        ctx.shadowColor = this.color;
+                        ctx.shadowBlur = 15;
+                        ctx.fillRect(-size * 0.5, -size * 0.8, size, size * 0.8);
+                        // Detail lines
+                        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(-size * 0.4, -size * 0.7, size * 0.8, size * 0.5);
+                        break;
+                    case 'low':
+                        ctx.fillStyle = this.color;
+                        ctx.shadowColor = this.color;
+                        ctx.shadowBlur = 15;
+                        ctx.fillRect(-size * 0.5, -size * 0.3, size, size * 0.3);
+                        // Warning stripes
+                        ctx.fillStyle = '#000';
+                        for (let i = -size * 0.4; i < size * 0.4; i += size * 0.15) {
+                            ctx.fillRect(i, -size * 0.3, size * 0.08, size * 0.3);
+                        }
+                        break;
+                    case 'boulder':
+                        ctx.fillStyle = this.color;
+                        ctx.shadowColor = this.color;
+                        ctx.shadowBlur = 20;
+                        ctx.beginPath();
+                        ctx.arc(0, -size * 0.3, size * 0.4, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Cracks
+                        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(-size * 0.1, -size * 0.4);
+                        ctx.lineTo(size * 0.1, -size * 0.2);
+                        ctx.stroke();
+                        break;
+                    case 'fire':
+                        const gradient = ctx.createRadialGradient(0, -size * 0.3, 0, 0, -size * 0.3, size * 0.5);
+                        gradient.addColorStop(0, '#ffff00');
+                        gradient.addColorStop(0.5, '#ff6600');
+                        gradient.addColorStop(1, 'rgba(255,0,0,0)');
+                        ctx.fillStyle = gradient;
+                        ctx.shadowColor = '#ff6600';
+                        ctx.shadowBlur = 30;
+                        ctx.beginPath();
+                        ctx.arc(0, -size * 0.3, size * 0.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Inner flame
+                        ctx.fillStyle = '#ffff00';
+                        ctx.shadowBlur = 20;
+                        ctx.beginPath();
+                        ctx.arc(0, -size * 0.35, size * 0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    case 'gap':
+                        ctx.fill
